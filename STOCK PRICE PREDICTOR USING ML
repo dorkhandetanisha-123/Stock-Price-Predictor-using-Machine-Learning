@@ -1,0 +1,76 @@
+Project Title
+
+Stock Price Prediction using Linear Regression in Python
+
+Project Objective:The objective of this project is to predict future stock prices using historical stock market data.
+This project uses:Python,Pandas,NumPy,Matplotlib,Scikit-learn,finance API
+The model learns from previous stock prices and predicts the next day's closing price.
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import yfinance as yf
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error, r2_score
+
+stock_symbol = "AAPL"   # Change stock symbol if needed
+start_date = "2020-01-01"
+end_date = "2025-01-01"
+
+print("Downloading stock data...")
+data = yf.download(stock_symbol, start=start_date, end=end_date)
+
+# Step 2: Keep only closing prices
+data = data[['Close']]
+
+# Step 3: Create prediction column (next day's price)
+data['Prediction'] = data['Close'].shift(-1)
+
+# Step 4: Prepare features and target
+X = np.array(data[['Close']][:-1])
+y = np.array(data['Prediction'][:-1])
+
+# Step 5: Split data into training and testing
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Step 6: Train Linear Regression model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# Step 7: Make predictions
+predictions = model.predict(X_test)
+
+# Step 8: Model evaluation
+mse = mean_squared_error(y_test, predictions)
+rmse = np.sqrt(mse)
+r2 = r2_score(y_test, predictions)
+
+print("\nModel Performance")
+print("-----------------------")
+print("Mean Squared Error :", mse)
+print("Root Mean Squared Error :", rmse)
+print("R2 Score :", r2)
+
+# Step 9: Predict next day stock price
+latest_price = np.array(data[['Close']].tail(1))
+next_day_prediction = model.predict(latest_price)
+
+print("\nLatest Closing Price :", float(latest_price[0]))
+print("Predicted Next Day Price :", float(next_day_prediction[0]))
+
+plt.figure(figsize=(12, 6))
+plt.plot(y_test, label='Actual Price')
+plt.plot(predictions, label='Predicted Price')
+plt.title(f"{stock_symbol} Stock Price Prediction")
+plt.xlabel("Days")
+plt.ylabel("Stock Price")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# Step 11: Save data to CSV
+data.to_csv("stock_data.csv")
+print("\nStock data saved as stock_data.csv")
